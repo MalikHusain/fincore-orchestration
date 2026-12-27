@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 const ibmPlexSans = IBM_Plex_Sans({
@@ -17,10 +18,12 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'FINCORE — Distributed Payment & Refund Orchestration',
+  title: 'FINCORE — Payment & Refund Orchestration',
   description:
-    'Production-style fintech payment orchestration console with idempotency guarantees, double-entry ledger, webhook outbox, and reconciliation engine.',
+    'Distributed payment orchestration, idempotency guarantees, double-entry ledger, and settlement reconciliation.',
 };
+
+const themeInitScript = `(function(){try{var t=localStorage.getItem('fincore-theme');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
 
 export default function RootLayout({
   children,
@@ -28,9 +31,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
-      <body className="min-h-screen bg-[#0f141b] text-[#f1f5f9] font-sans selection:bg-blue-500/30 selection:text-white">
-        {children}
+    <html
+      lang="en"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen bg-canvas text-ink font-sans selection:bg-accent/20 selection:text-ink">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

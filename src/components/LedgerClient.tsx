@@ -89,7 +89,7 @@ export function LedgerClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           transactionId: tx.id,
-          reason: `Operator compensating reversal for ${tx.txRef}`,
+          reason: `Compensating reversal for ${tx.txRef}`,
         }),
       });
       const json = await res.json();
@@ -98,7 +98,7 @@ export function LedgerClient({
       } else {
         setFeedback({
           ok: true,
-          msg: `Posted compensating entry ${json.data.transaction.txRef} without mutating ${tx.txRef}.`,
+          msg: `Posted ${json.data.transaction.txRef} compensating ${tx.txRef}.`,
         });
         await refresh();
       }
@@ -108,88 +108,83 @@ export function LedgerClient({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
-            Double-Entry Financial Ledger
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Append-only journal protected by PostgreSQL immutability triggers and debit/credit balance constraints.
-          </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">Financial Ledger</h1>
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border text-[11px] font-mono"
+            style={{
+              backgroundColor: trialBalance.isBalanced ? 'var(--tone-ok-bg)' : 'var(--tone-err-bg)',
+              color: trialBalance.isBalanced ? 'var(--tone-ok-fg)' : 'var(--tone-err-fg)',
+              borderColor: trialBalance.isBalanced ? 'var(--tone-ok-border)' : 'var(--tone-err-border)',
+            }}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            DR {formatInrFromPaise(trialBalance.totalDebitsPaise)} = CR{' '}
+            {formatInrFromPaise(trialBalance.totalCreditsPaise)}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-mono ${
-              trialBalance.isBalanced
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                : 'bg-red-500/10 border-red-500/25 text-red-300'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>
-              DEBITS {formatInrFromPaise(trialBalance.totalDebitsPaise)} = CREDITS{' '}
-              {formatInrFromPaise(trialBalance.totalCreditsPaise)}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#151b24] hover:bg-[#1b2330] text-slate-200 border border-[#242e3d] rounded cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-surface hover:bg-subtle text-ink border border-hairline rounded-sm cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          Sync
+        </button>
       </div>
 
       {feedback && (
         <div
-          className={`p-3 rounded border text-xs flex items-center gap-2 ${
-            feedback.ok
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-              : 'bg-red-500/10 border-red-500/30 text-red-200'
-          }`}
+          className="p-3 rounded-sm border text-xs flex items-center gap-2"
+          style={{
+            backgroundColor: feedback.ok ? 'var(--tone-ok-bg)' : 'var(--tone-err-bg)',
+            color: feedback.ok ? 'var(--tone-ok-fg)' : 'var(--tone-err-fg)',
+            borderColor: feedback.ok ? 'var(--tone-ok-border)' : 'var(--tone-err-border)',
+          }}
         >
           {feedback.ok ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           <span>{feedback.msg}</span>
         </div>
       )}
 
-      {/* Chart of Accounts summary table */}
-      <div className="bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#242e3d] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-100">Chart of Accounts (Authoritative Balances)</h2>
-          <span className="text-[11px] font-mono text-slate-400">COMPUTED FROM POSTED ENTRIES</span>
+      {/* Chart of Accounts */}
+      <div className="bg-surface border border-hairline rounded-sm overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between bg-subtle/40">
+          <h2 className="text-xs font-semibold uppercase tracking-wider font-mono text-secondary">
+            Chart of Accounts
+          </h2>
+          <span className="text-[10px] font-mono text-muted">IMMUTABLE TRIGGER ACTIVE</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#242e3d] bg-[#0f141b] text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                <th className="py-2.5 px-4">Code</th>
-                <th className="py-2.5 px-4">Account Name</th>
-                <th className="py-2.5 px-4">Type</th>
-                <th className="py-2.5 px-4 text-right">Total Debits</th>
-                <th className="py-2.5 px-4 text-right">Total Credits</th>
-                <th className="py-2.5 px-4 text-right">Net Balance</th>
+              <tr className="border-b border-hairline text-[10px] font-mono uppercase tracking-wider text-muted">
+                <th className="py-2 px-4">Code</th>
+                <th className="py-2 px-4">Account</th>
+                <th className="py-2 px-4">Type</th>
+                <th className="py-2 px-4 text-right">Debits</th>
+                <th className="py-2 px-4 text-right">Credits</th>
+                <th className="py-2 px-4 text-right">Balance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242e3d] text-xs">
+            <tbody className="divide-y divide-hairline text-xs">
               {accounts.map((acc) => (
-                <tr key={acc.id} className="hover:bg-[#1b2330]/50">
-                  <td className="py-2.5 px-4 font-mono text-slate-200">{acc.code}</td>
-                  <td className="py-2.5 px-4 text-slate-300">{acc.name}</td>
-                  <td className="py-2.5 px-4 font-mono text-[11px] text-slate-400">
+                <tr key={acc.id} className="hover:bg-subtle/40">
+                  <td className="py-2.5 px-4 font-mono text-ink font-medium">{acc.code}</td>
+                  <td className="py-2.5 px-4 text-secondary">{acc.name}</td>
+                  <td className="py-2.5 px-4 font-mono text-[11px] text-muted">
                     {acc.accountType} ({acc.normalBalance})
                   </td>
-                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-300">
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-secondary">
                     {formatInrFromPaise(acc.totalDebitsPaise)}
                   </td>
-                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-300">
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-secondary">
                     {formatInrFromPaise(acc.totalCreditsPaise)}
                   </td>
-                  <td className="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-emerald-400">
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-accent-text">
                     {formatInrFromPaise(acc.netBalancePaise)}
                   </td>
                 </tr>
@@ -199,75 +194,76 @@ export function LedgerClient({
         </div>
       </div>
 
-      {/* Immutable Journal Transactions */}
-      <div className="bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-        <div className="px-5 py-3 border-b border-[#242e3d] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-100">Journal Transactions</h2>
-          <span className="text-[11px] font-mono text-slate-400">
-            IMMUTABLE · COMPENSATE TO REVERSE
-          </span>
+      {/* Journal Transactions */}
+      <div className="bg-surface border border-hairline rounded-sm overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between bg-subtle/40">
+          <h2 className="text-xs font-semibold uppercase tracking-wider font-mono text-secondary">
+            Journal Entries ({transactions.length})
+          </h2>
+          <span className="text-[10px] font-mono text-muted">APPEND-ONLY</span>
         </div>
-        <div className="divide-y divide-[#242e3d]">
+        <div className="divide-y divide-hairline">
           {transactions.map((tx) => (
-            <div key={tx.id} className="p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div key={tx.id} className="p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-mono font-medium text-slate-100">{tx.txRef}</span>
+                  <span className="text-xs font-mono font-semibold text-ink">{tx.txRef}</span>
                   <StatusBadge status={tx.referenceType} />
                   <OriginTag isSeeded={tx.isSeeded} />
                   {tx.isCompensated && <StatusBadge status="REVERSAL" label="COMPENSATED" />}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-[11px] font-mono text-muted">
                     {new Date(tx.postedAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
                   </span>
-                  {canCompensate &&
-                    !tx.isCompensated &&
-                    tx.referenceType !== 'REVERSAL' && (
-                      <button
-                        type="button"
-                        disabled={busyId === tx.id}
-                        onClick={() => void handleCompensate(tx)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono bg-[#0f141b] hover:bg-[#1b2330] text-sky-300 border border-sky-500/30 rounded cursor-pointer"
-                      >
-                        <Undo2 className="w-3 h-3" />
-                        {busyId === tx.id ? 'Posting...' : 'Compensate'}
-                      </button>
-                    )}
+                  {canCompensate && !tx.isCompensated && tx.referenceType !== 'REVERSAL' && (
+                    <button
+                      type="button"
+                      disabled={busyId === tx.id}
+                      onClick={() => void handleCompensate(tx)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono bg-canvas hover:bg-subtle text-ink border border-hairline rounded-sm cursor-pointer"
+                    >
+                      <Undo2 className="w-3 h-3" />
+                      {busyId === tx.id ? 'Posting...' : 'Compensate'}
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs text-secondary flex flex-wrap items-center justify-between gap-2">
                 <span>{tx.description}</span>
-                {tx.referenceType === 'PAYMENT' || tx.referenceType === 'REFUND' ? (
+                {(tx.referenceType === 'PAYMENT' || tx.referenceType === 'REFUND') && (
                   <Link
                     href={`/payments/${tx.referenceId}`}
-                    className="font-mono text-[11px] text-blue-400 hover:underline"
+                    className="font-mono text-[11px] text-accent-text hover:underline"
                   >
                     Inspect Payment →
                   </Link>
-                ) : null}
+                )}
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs border border-[#242e3d] bg-[#0f141b]">
+                <table className="w-full text-xs border border-hairline bg-canvas">
                   <thead>
-                    <tr className="border-b border-[#242e3d] text-[10px] font-mono text-slate-500">
+                    <tr className="border-b border-hairline text-[10px] font-mono text-muted">
                       <th className="py-1.5 px-3 text-left">Account</th>
                       <th className="py-1.5 px-3 text-left">Memo</th>
                       <th className="py-1.5 px-3 text-right">Debit</th>
                       <th className="py-1.5 px-3 text-right">Credit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#242e3d] font-mono">
+                  <tbody className="divide-y divide-hairline font-mono">
                     {tx.entries.map((e) => (
                       <tr key={e.id}>
-                        <td className="py-1.5 px-3 text-slate-200">{e.accountCode}</td>
-                        <td className="py-1.5 px-3 font-sans text-slate-400">{e.memo}</td>
-                        <td className="py-1.5 px-3 text-right tabular-nums text-emerald-400">
+                        <td className="py-1.5 px-3 text-ink">{e.accountCode}</td>
+                        <td className="py-1.5 px-3 font-sans text-secondary">{e.memo}</td>
+                        <td
+                          className="py-1.5 px-3 text-right tabular-nums"
+                          style={{ color: 'var(--tone-ok-fg)' }}
+                        >
                           {e.entryType === 'DEBIT' ? formatInrFromPaise(e.amountPaise) : '—'}
                         </td>
-                        <td className="py-1.5 px-3 text-right tabular-nums text-sky-400">
+                        <td className="py-1.5 px-3 text-right tabular-nums text-ink">
                           {e.entryType === 'CREDIT' ? formatInrFromPaise(e.amountPaise) : '—'}
                         </td>
                       </tr>

@@ -2,24 +2,34 @@
 
 import React from 'react';
 
-type Tone = 'emerald' | 'amber' | 'red' | 'sky' | 'neutral' | 'blue';
+type Tone = 'ok' | 'warn' | 'err' | 'info' | 'accent';
 
-const TONE_MAP: Record<Tone, string> = {
-  emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-  amber: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-  red: 'bg-red-500/10 text-red-400 border-red-500/25',
-  sky: 'bg-sky-500/10 text-sky-400 border-sky-500/25',
-  blue: 'bg-blue-500/10 text-blue-400 border-blue-500/25',
-  neutral: 'bg-slate-800/70 text-slate-300 border-slate-700',
-};
-
-const DOT_MAP: Record<Tone, string> = {
-  emerald: 'bg-emerald-400',
-  amber: 'bg-amber-400',
-  red: 'bg-red-400',
-  sky: 'bg-sky-400',
-  blue: 'bg-blue-400',
-  neutral: 'bg-slate-400',
+const TONE_STYLE: Record<Tone, React.CSSProperties> = {
+  ok: {
+    backgroundColor: 'var(--tone-ok-bg)',
+    color: 'var(--tone-ok-fg)',
+    borderColor: 'var(--tone-ok-border)',
+  },
+  warn: {
+    backgroundColor: 'var(--tone-warn-bg)',
+    color: 'var(--tone-warn-fg)',
+    borderColor: 'var(--tone-warn-border)',
+  },
+  err: {
+    backgroundColor: 'var(--tone-err-bg)',
+    color: 'var(--tone-err-fg)',
+    borderColor: 'var(--tone-err-border)',
+  },
+  info: {
+    backgroundColor: 'var(--tone-info-bg)',
+    color: 'var(--tone-info-fg)',
+    borderColor: 'var(--tone-info-border)',
+  },
+  accent: {
+    backgroundColor: 'var(--accent-soft)',
+    color: 'var(--accent-text)',
+    borderColor: 'var(--tone-ok-border)',
+  },
 };
 
 export function resolveStatusTone(status: string): Tone {
@@ -36,9 +46,10 @@ export function resolveStatusTone(status: string): Tone {
       'HEALTHY',
       'CONNECTED',
       'VERIFIED',
+      'ACTIVE',
     ].includes(s)
   ) {
-    return 'emerald';
+    return 'ok';
   }
   if (
     [
@@ -55,7 +66,7 @@ export function resolveStatusTone(status: string): Tone {
       'DUPLICATE_IGNORED',
     ].includes(s)
   ) {
-    return 'amber';
+    return 'warn';
   }
   if (
     [
@@ -69,15 +80,12 @@ export function resolveStatusTone(status: string): Tone {
       'CONFLICT',
     ].includes(s)
   ) {
-    return 'red';
+    return 'err';
   }
-  if (['PARTIALLY_REFUNDED', 'REFUNDED', 'REVERSAL'].includes(s)) {
-    return 'sky';
+  if (['PARTIALLY_REFUNDED', 'REFUNDED', 'REVERSAL', 'ADMIN', 'OPERATOR', 'FINANCE'].includes(s)) {
+    return 'accent';
   }
-  if (['CREATED', 'ADMIN', 'OPERATOR', 'FINANCE'].includes(s)) {
-    return 'blue';
-  }
-  return 'neutral';
+  return 'info';
 }
 
 export function StatusBadge({
@@ -92,9 +100,15 @@ export function StatusBadge({
   const tone = resolveStatusTone(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono font-medium tracking-tight border rounded ${TONE_MAP[tone]}`}
+      style={TONE_STYLE[tone]}
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-mono font-medium tracking-tight border rounded-sm whitespace-nowrap"
     >
-      {showDot && <span className={`w-1.5 h-1.5 rounded-full ${DOT_MAP[tone]}`} />}
+      {showDot && (
+        <span
+          className="w-1.5 h-1.5 rounded-full shrink-0"
+          style={{ backgroundColor: 'currentColor' }}
+        />
+      )}
       {label ?? status}
     </span>
   );
@@ -103,15 +117,11 @@ export function StatusBadge({
 export function OriginTag({ isSeeded }: { isSeeded: boolean }) {
   return (
     <span
-      title={
+      title={isSeeded ? 'Seeded demonstration record' : 'Created live in session'}
+      className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider border rounded-sm ${
         isSeeded
-          ? 'Seeded historical demonstration record'
-          : 'Created dynamically during live operations'
-      }
-      className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider border rounded ${
-        isSeeded
-          ? 'bg-slate-900 text-slate-400 border-slate-800'
-          : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
+          ? 'bg-subtle text-muted border-hairline'
+          : 'bg-accent-soft text-accent-text border-hairline font-semibold'
       }`}
     >
       {isSeeded ? 'SEED' : 'LIVE'}

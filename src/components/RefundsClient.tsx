@@ -98,8 +98,8 @@ export function RefundsClient({
           ok: json.data.refund.status === 'SUCCEEDED',
           msg:
             json.data.refund.status === 'SUCCEEDED'
-              ? `Refund ${json.data.refund.refundRef} settled (${formatInrFromPaise(json.data.refund.amountPaise)}).`
-              : `Refund ${json.data.refund.refundRef} recorded as FAILED without altering available balance.`,
+              ? `${json.data.refund.refundRef} settled (${formatInrFromPaise(json.data.refund.amountPaise)}).`
+              : `${json.data.refund.refundRef} FAILED; available balance untouched.`,
         });
         await refresh();
       }
@@ -125,7 +125,7 @@ export function RefundsClient({
       } else {
         setFeedback({
           ok: true,
-          msg: `Retried ${json.data.refund.refundRef} -> ${json.data.refund.status}. Ledger updated.`,
+          msg: `Retried ${json.data.refund.refundRef} → ${json.data.refund.status}`,
         });
         await refresh();
       }
@@ -137,31 +137,30 @@ export function RefundsClient({
   const selectedPayment = eligible.find((p) => p.id === paymentId);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">Refunds</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Partial &amp; full refund orchestration with refundable bound enforcement and safe retry recovery.
-          </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">Refunds</h1>
+          <span className="text-[11px] font-mono text-muted">{refunds.length} records</span>
         </div>
         <button
           type="button"
           onClick={() => void refresh()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[#151b24] hover:bg-[#1b2330] text-slate-200 border border-[#242e3d] rounded cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs bg-surface hover:bg-subtle text-ink border border-hairline rounded-sm cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          Refresh
+          Sync
         </button>
       </div>
 
       {feedback && (
         <div
-          className={`p-3 rounded border text-xs flex items-center gap-2 ${
-            feedback.ok
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-          }`}
+          className="p-3 rounded-sm border text-xs flex items-center gap-2"
+          style={{
+            backgroundColor: feedback.ok ? 'var(--tone-ok-bg)' : 'var(--tone-warn-bg)',
+            color: feedback.ok ? 'var(--tone-ok-fg)' : 'var(--tone-warn-fg)',
+            borderColor: feedback.ok ? 'var(--tone-ok-border)' : 'var(--tone-warn-border)',
+          }}
         >
           {feedback.ok ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           <span>{feedback.msg}</span>
@@ -171,131 +170,128 @@ export function RefundsClient({
       {canOperate && (
         <form
           onSubmit={handleCreateRefund}
-          className="bg-[#151b24] border border-[#242e3d] rounded p-5 space-y-4"
+          className="bg-surface border border-hairline rounded-sm p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100">Create Refund</h2>
+            <span className="text-xs font-semibold text-ink">Issue Partial / Full Refund</span>
             {selectedPayment && (
-              <span className="text-xs font-mono text-sky-400">
-                Remaining Refundable:{' '}
-                {formatInrFromPaise(selectedPayment.amountPaise - selectedPayment.refundedPaise)}
+              <span className="text-xs font-mono text-accent-text">
+                Avail: {formatInrFromPaise(selectedPayment.amountPaise - selectedPayment.refundedPaise)}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div className="md:col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Eligible Payment</label>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-4">
+              <label className="block text-[11px] text-secondary mb-1">Payment</label>
               <select
                 value={paymentId}
                 onChange={(e) => setPaymentId(e.target.value)}
-                className="w-full px-2.5 py-2 text-xs font-mono bg-[#0f141b] border border-[#242e3d] rounded text-slate-100"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-canvas border border-hairline rounded-sm text-ink"
               >
                 {eligible.length === 0 ? (
-                  <option value="">No refundable payments available</option>
+                  <option value="">No refundable payments</option>
                 ) : (
                   eligible.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.paymentRef} · {p.customerName} (Avail:{' '}
-                      {formatInrFromPaise(p.amountPaise - p.refundedPaise)})
+                      {p.paymentRef} ({formatInrFromPaise(p.amountPaise - p.refundedPaise)})
                     </option>
                   ))
                 )}
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Amount (INR)</label>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] text-secondary mb-1">Amount (INR)</label>
               <input
                 type="text"
                 required
                 value={amountRupees}
                 onChange={(e) => setAmountRupees(e.target.value)}
-                className="w-full px-2.5 py-2 text-xs font-mono bg-[#0f141b] border border-[#242e3d] rounded text-slate-100"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-canvas border border-hairline rounded-sm text-ink"
               />
             </div>
 
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Provider Simulation</label>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] text-secondary mb-1">Outcome</label>
               <select
                 value={simOutcome}
                 onChange={(e) => setSimOutcome(e.target.value as 'SUCCEEDED' | 'FAILED')}
-                className="w-full px-2.5 py-2 text-xs font-mono bg-[#0f141b] border border-[#242e3d] rounded text-slate-100"
+                className="w-full px-2.5 py-1.5 text-xs font-mono bg-canvas border border-hairline rounded-sm text-ink"
               >
                 <option value="SUCCEEDED">SUCCEEDED</option>
-                <option value="FAILED">Simulate Provider FAILED</option>
+                <option value="FAILED">Simulate FAILED</option>
               </select>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="flex-1 min-w-[240px]">
-              <label className="block text-xs text-slate-400 mb-1">Refund Reason</label>
+            <div className="md:col-span-2">
+              <label className="block text-[11px] text-secondary mb-1">Reason</label>
               <input
                 type="text"
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-2.5 py-2 text-xs bg-[#0f141b] border border-[#242e3d] rounded text-slate-100"
+                className="w-full px-2.5 py-1.5 text-xs bg-canvas border border-hairline rounded-sm text-ink"
               />
             </div>
-            <button
-              type="submit"
-              disabled={busy || !paymentId}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white rounded cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {busy ? 'Executing...' : 'Submit Refund'}
-            </button>
+
+            <div className="md:col-span-2">
+              <button
+                type="submit"
+                disabled={busy || !paymentId}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-fg rounded-sm cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Submit
+              </button>
+            </div>
           </div>
         </form>
       )}
 
-      <div className="bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
+      <div className="bg-surface border border-hairline rounded-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#242e3d] bg-[#0f141b] text-[10px] font-mono uppercase tracking-wider text-slate-400">
+              <tr className="border-b border-hairline bg-subtle/50 text-[10px] font-mono uppercase tracking-wider text-muted">
                 <th className="py-2.5 px-4">Refund Ref</th>
                 <th className="py-2.5 px-4">Payment</th>
                 <th className="py-2.5 px-4">Reason</th>
-                <th className="py-2.5 px-4 text-right">Refund Amount</th>
+                <th className="py-2.5 px-4 text-right">Amount</th>
                 <th className="py-2.5 px-4">Status</th>
                 <th className="py-2.5 px-4 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242e3d] text-xs">
+            <tbody className="divide-y divide-hairline text-xs">
               {refunds.map((rf) => (
-                <tr key={rf.id} className="hover:bg-[#1b2330]/60">
+                <tr key={rf.id} className="hover:bg-subtle/40">
                   <td className="py-2.5 px-4 font-mono">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-200">{rf.refundRef}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-ink font-medium">{rf.refundRef}</span>
                       <OriginTag isSeeded={rf.isSeeded} />
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
-                      retries: {rf.retryCount}
-                    </div>
+                    <div className="text-[10px] text-muted mt-0.5">retries: {rf.retryCount}</div>
                   </td>
                   <td className="py-2.5 px-4">
                     <Link
                       href={`/payments/${rf.paymentId}`}
-                      className="font-mono text-blue-400 hover:underline"
+                      className="font-mono text-accent-text hover:underline"
                     >
                       {rf.paymentRef}
                     </Link>
-                    <div className="text-[11px] text-slate-400">{rf.customerName}</div>
+                    <div className="text-[11px] text-muted">{rf.customerName}</div>
                   </td>
-                  <td className="py-2.5 px-4 text-slate-300 max-w-xs">
+                  <td className="py-2.5 px-4 text-secondary max-w-xs">
                     <div>{rf.reason}</div>
                     {rf.failureReason && (
-                      <div className="text-[10px] font-mono text-red-400 mt-0.5">
+                      <div className="text-[10px] font-mono mt-0.5" style={{ color: 'var(--tone-err-fg)' }}>
                         {rf.failureReason}
                       </div>
                     )}
                   </td>
-                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-100">
+                  <td className="py-2.5 px-4 text-right font-mono tabular-nums text-ink font-medium">
                     <div>{formatInrFromPaise(rf.amountPaise)}</div>
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[10px] text-muted">
                       of {formatInrFromPaise(rf.paymentAmountPaise)}
                     </div>
                   </td>
@@ -308,12 +304,12 @@ export function RefundsClient({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleRetry(rf.id)}
-                        className="px-2.5 py-1 text-[11px] font-mono bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 rounded cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-mono bg-canvas hover:bg-subtle text-ink border border-hairline rounded-sm cursor-pointer"
                       >
-                        Retry Refund
+                        Retry
                       </button>
                     ) : (
-                      <span className="text-[11px] font-mono text-slate-500">
+                      <span className="text-[11px] font-mono text-muted">
                         {rf.providerRefundId || '—'}
                       </span>
                     )}

@@ -17,8 +17,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   ArrowUpRight,
-  Clock,
-  Activity,
 } from 'lucide-react';
 import { formatInrFromPaise, formatCompactInr } from '@/lib/money';
 import { StatusBadge, OriginTag } from './StatusBadge';
@@ -87,6 +85,7 @@ interface OverviewPayload {
 export function OverviewClient({ initialData }: { initialData: OverviewPayload }) {
   const [data, setData] = useState<OverviewPayload>(initialData);
   const [refreshing, setRefreshing] = useState(false);
+  const [chartTab, setChartTab] = useState<'volume' | 'count'>('volume');
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -106,284 +105,287 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
   }, [initialData]);
 
   const { kpis, trialBalance } = data;
+  const attentionTotal = kpis.pendingPayments + kpis.openDiscrepancies + kpis.webhookFailures;
 
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
-            Operations Overview
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Live PostgreSQL-backed payment throughput, double-entry ledger balance, and reliability telemetry.
-          </p>
+    <div className="space-y-5">
+      {/* Crisp single-line header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">Operations Overview</h1>
+          <StatusBadge
+            status={trialBalance.isBalanced ? 'BALANCED' : 'FAILED'}
+            label={trialBalance.isBalanced ? 'LEDGER BALANCED (DR = CR)' : 'LEDGER IMBALANCE'}
+          />
         </div>
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-mono ${
-              trialBalance.isBalanced
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
-                : 'bg-red-500/10 border-red-500/25 text-red-300'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>
-              LEDGER: {trialBalance.isBalanced ? 'BALANCED (DR = CR)' : 'IMBALANCE DETECTED'}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#151b24] hover:bg-[#1b2330] text-slate-200 border border-[#242e3d] rounded transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={refreshing}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-surface hover:bg-subtle text-ink border border-hairline rounded-sm transition-colors cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          Sync
+        </button>
       </div>
 
-      {/* Unified hairline KPI strip — single structured container rather than fragmented cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 bg-[#151b24] border border-[#242e3d] rounded divide-y sm:divide-y-0 sm:divide-x divide-[#242e3d]">
-        <div className="p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Gross Captured Volume
+      {/* Asymmetric Ledger Anchor + 4-Cell Telemetry Strip */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 bg-surface border border-hairline rounded-sm divide-y xl:divide-y-0 xl:divide-x divide-hairline">
+        <div className="xl:col-span-4 p-5 flex flex-col justify-between bg-subtle/40">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-muted">
+                Authoritative Merchant Payable
+              </span>
+              <ShieldCheck className="w-4 h-4 text-accent-text" />
+            </div>
+            <div className="mt-2 text-3xl font-semibold font-mono tabular-nums tracking-tight text-ink">
+              {formatInrFromPaise(kpis.authoritativeLedgerBalancePaise)}
+            </div>
           </div>
-          <div className="mt-1.5 text-xl font-semibold font-mono tabular-nums text-slate-100">
-            {formatCompactInr(kpis.totalSuccessfulVolumePaise)}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400 font-mono tabular-nums">
-            {kpis.succeededPayments} / {kpis.totalPayments} payments ({kpis.successRatePct}%)
-          </div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Ledger Merchant Balance
-          </div>
-          <div className="mt-1.5 text-xl font-semibold font-mono tabular-nums text-emerald-400">
-            {formatCompactInr(kpis.authoritativeLedgerBalancePaise)}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Authoritative from <code className="font-mono text-slate-300">2000-MERCHANT</code>
+          <div className="mt-3 pt-3 border-t border-hairline flex items-center justify-between text-[11px] font-mono text-secondary">
+            <span>2000-MERCHANT-PAYABLE</span>
+            <span>DR = CR · {formatCompactInr(trialBalance.totalDebitsPaise)}</span>
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Refunded Volume
-          </div>
-          <div className="mt-1.5 text-xl font-semibold font-mono tabular-nums text-sky-400">
-            {formatCompactInr(kpis.totalRefundVolumePaise)}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400 font-mono tabular-nums">
-            Net: {formatInrFromPaise(kpis.netVolumePaise)}
-          </div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Duplicates Blocked
-          </div>
-          <div className="mt-1.5 text-xl font-semibold font-mono tabular-nums text-slate-100">
-            {kpis.duplicatesPrevented}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Idempotency replays intercepted
-          </div>
-        </div>
-
-        <div className="p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-            Ops Attention Queue
-          </div>
-          <div className="mt-1.5 flex items-baseline gap-3 font-mono tabular-nums">
-            <span className="text-xl font-semibold text-amber-400">
-              {kpis.pendingPayments + kpis.openDiscrepancies + kpis.webhookFailures}
+        <div className="xl:col-span-8 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline">
+          <div className="p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted">
+              Captured Gross
             </span>
-            <span className="text-[11px] text-slate-400">
-              {kpis.openDiscrepancies} recon · {kpis.webhookFailures} wh · {kpis.pendingPayments} pend
+            <div className="mt-2 text-lg font-semibold font-mono tabular-nums text-ink">
+              {formatCompactInr(kpis.totalSuccessfulVolumePaise)}
+            </div>
+            <span className="mt-1 text-[11px] font-mono text-secondary tabular-nums">
+              {kpis.succeededPayments}/{kpis.totalPayments} ({kpis.successRatePct}%)
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {kpis.failedPayments} declined payments
+
+          <div className="p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted">
+              Refunded
+            </span>
+            <div className="mt-2 text-lg font-semibold font-mono tabular-nums text-ink">
+              {formatCompactInr(kpis.totalRefundVolumePaise)}
+            </div>
+            <span className="mt-1 text-[11px] font-mono text-secondary tabular-nums">
+              Net {formatCompactInr(kpis.netVolumePaise)}
+            </span>
+          </div>
+
+          <div className="p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted">
+              Replays Blocked
+            </span>
+            <div className="mt-2 text-lg font-semibold font-mono tabular-nums text-accent-text">
+              {kpis.duplicatesPrevented}
+            </div>
+            <span className="mt-1 text-[11px] font-mono text-secondary">Idempotency hits</span>
+          </div>
+
+          <div className="p-4 flex flex-col justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-muted">
+              Attention Queue
+            </span>
+            <div
+              className="mt-2 text-lg font-semibold font-mono tabular-nums"
+              style={{ color: attentionTotal > 0 ? 'var(--tone-warn-fg)' : 'var(--tone-ok-fg)' }}
+            >
+              {attentionTotal}
+            </div>
+            <span className="mt-1 text-[11px] font-mono text-secondary">
+              {kpis.openDiscrepancies} rec · {kpis.webhookFailures} wh · {kpis.pendingPayments} pend
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Asymmetric 8/4 split: Volume chart + Provider adapters */}
+      {/* Middle split: Chart (7) + Provider Matrix (5) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-[#151b24] border border-[#242e3d] rounded p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-100">
-                Daily Payment Settlement Trajectory (INR)
-              </h2>
-              <p className="text-xs text-slate-400">
-                UTC day aggregation of captured vs declined payment attempts
-              </p>
+        <div className="lg:col-span-7 bg-surface border border-hairline rounded-sm p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-3">
+              <h2 className="text-sm font-semibold text-ink">Settlement Trajectory</h2>
+              <span className="text-[11px] font-mono text-muted">UTC</span>
             </div>
-            <div className="flex items-center gap-4 text-[11px] font-mono text-slate-400">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
-                Captured
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-xs bg-red-500/80" />
-                Declined
-              </span>
+            <div className="inline-flex border border-hairline rounded-sm overflow-hidden text-[11px] font-mono bg-canvas">
+              <button
+                type="button"
+                onClick={() => setChartTab('volume')}
+                className={`px-2.5 py-1 cursor-pointer ${
+                  chartTab === 'volume' ? 'bg-accent text-accent-fg' : 'text-secondary hover:bg-subtle'
+                }`}
+              >
+                INR Volume
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartTab('count')}
+                className={`px-2.5 py-1 cursor-pointer ${
+                  chartTab === 'count' ? 'bg-accent text-accent-fg' : 'text-secondary hover:bg-subtle'
+                }`}
+              >
+                Tx Count
+              </button>
             </div>
           </div>
 
-          <div className="h-[240px] w-full">
+          <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.volumeSeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#242e3d" strokeDasharray="3 3" vertical={false} />
+              <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="day"
-                  stroke="#64748b"
+                  stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#242e3d' }}
+                  axisLine={{ stroke: 'var(--border-hairline)' }}
                 />
                 <YAxis
-                  stroke="#64748b"
+                  stroke="var(--chart-axis)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(v) => `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
+                  tickFormatter={(v) =>
+                    chartTab === 'volume'
+                      ? `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                      : String(v)
+                  }
                 />
                 <Tooltip
-                  cursor={{ fill: '#1b2330' }}
+                  cursor={{ fill: 'var(--bg-subtle)' }}
                   contentStyle={{
-                    backgroundColor: '#0a0d12',
-                    border: '1px solid #334155',
-                    borderRadius: '4px',
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: '2px',
                     fontSize: '12px',
+                    color: 'var(--text-ink)',
                     fontFamily: 'var(--font-ibm-plex-mono)',
                   }}
-                  formatter={(value: number, name: string) => [
-                    `₹${value.toLocaleString('en-IN')}`,
-                    name === 'succeededInr' ? 'Captured' : 'Declined',
-                  ]}
                 />
-                <Bar dataKey="succeededInr" fill="#10b981" radius={[2, 2, 0, 0]} maxBarSize={34} />
-                <Bar dataKey="failedInr" fill="#ef4444" radius={[2, 2, 0, 0]} maxBarSize={34} />
+                {chartTab === 'volume' ? (
+                  <>
+                    <Bar
+                      dataKey="succeededInr"
+                      name="Captured (₹)"
+                      fill="var(--chart-ok)"
+                      radius={[2, 2, 0, 0]}
+                      maxBarSize={30}
+                    />
+                    <Bar
+                      dataKey="failedInr"
+                      name="Declined (₹)"
+                      fill="var(--chart-err)"
+                      radius={[2, 2, 0, 0]}
+                      maxBarSize={30}
+                    />
+                  </>
+                ) : (
+                  <Bar
+                    dataKey="count"
+                    name="Transactions"
+                    fill="var(--chart-ok)"
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={30}
+                  />
+                )}
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-[#151b24] border border-[#242e3d] rounded p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-slate-100">Simulated Provider Adapters</h2>
-              <Link
-                href="/settings"
-                className="text-[11px] font-mono text-blue-400 hover:text-blue-300"
-              >
-                Configure →
-              </Link>
-            </div>
-            <div className="divide-y divide-[#242e3d] border-t border-b border-[#242e3d]">
-              {data.providerHealth.map((prov) => (
-                <div key={prov.id} className="py-3 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-slate-200 truncate">
-                        {prov.name}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] font-mono text-slate-400">
-                      <span>{prov.simulatedLatencyMs}ms</span>
-                      <span>·</span>
-                      <span>
-                        {prov.successCount}/{prov.txCount} settled
-                      </span>
-                    </div>
-                  </div>
-                  <StatusBadge
-                    status={prov.isEnabled ? prov.defaultOutcome : 'UNAVAILABLE'}
-                    label={prov.isEnabled ? prov.defaultOutcome : 'DISABLED'}
-                  />
-                </div>
-              ))}
-            </div>
+        <div className="lg:col-span-5 bg-surface border border-hairline rounded-sm overflow-hidden flex flex-col">
+          <div className="px-4 py-3 border-b border-hairline flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink">Provider Adapters</h2>
+            <Link
+              href="/settings"
+              className="text-[11px] font-mono text-accent-text hover:underline"
+            >
+              Configure →
+            </Link>
           </div>
-
-          <div className="mt-4 pt-3 border-t border-[#242e3d] text-[11px] font-mono space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400">
-              <span>Trial Balance Debits</span>
-              <span className="text-slate-200 tabular-nums">
-                {formatInrFromPaise(trialBalance.totalDebitsPaise)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span>Trial Balance Credits</span>
-              <span className="text-slate-200 tabular-nums">
-                {formatInrFromPaise(trialBalance.totalCreditsPaise)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span>Invariant Variance</span>
-              <span
-                className={
-                  trialBalance.variancePaise === 0 ? 'text-emerald-400' : 'text-red-400'
-                }
-              >
-                {formatInrFromPaise(trialBalance.variancePaise)}
-              </span>
-            </div>
+          <div className="flex-1 overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-hairline bg-subtle/50 text-[10px] font-mono uppercase tracking-wider text-muted">
+                  <th className="py-2 px-4">Adapter</th>
+                  <th className="py-2 px-3 text-right">Latency</th>
+                  <th className="py-2 px-3 text-right">Settled</th>
+                  <th className="py-2 px-4 text-right">Mode</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {data.providerHealth.map((prov) => (
+                  <tr key={prov.id} className="hover:bg-subtle/40">
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-ink">{prov.code}</div>
+                      <div className="text-[11px] text-muted truncate max-w-[150px]">{prov.name}</div>
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-secondary">
+                      {prov.simulatedLatencyMs}ms
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-ink">
+                      {prov.successCount}/{prov.txCount}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <StatusBadge
+                        status={prov.isEnabled ? prov.defaultOutcome : 'UNAVAILABLE'}
+                        label={prov.isEnabled ? prov.defaultOutcome : 'OFF'}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
 
       {/* Bottom split: Recent Payments + Audit Stream */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-7 bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#242e3d] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100">Recent Payment Activity</h2>
+        <div className="xl:col-span-7 bg-surface border border-hairline rounded-sm overflow-hidden">
+          <div className="px-4 py-3 border-b border-hairline flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink">Recent Payments</h2>
             <Link
               href="/payments"
-              className="inline-flex items-center gap-1 text-xs font-mono text-blue-400 hover:text-blue-300"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-accent-text hover:underline"
             >
-              All Payments
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              View all <ArrowUpRight className="w-3 h-3" />
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#242e3d] bg-[#0f141b] text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                  <th className="py-2.5 px-4">Payment Ref</th>
-                  <th className="py-2.5 px-4">Customer</th>
-                  <th className="py-2.5 px-4">Method</th>
-                  <th className="py-2.5 px-4 text-right">Amount</th>
-                  <th className="py-2.5 px-4">Status</th>
+                <tr className="border-b border-hairline bg-subtle/50 text-[10px] font-mono uppercase tracking-wider text-muted">
+                  <th className="py-2 px-4">Ref</th>
+                  <th className="py-2 px-4">Customer</th>
+                  <th className="py-2 px-4">Method</th>
+                  <th className="py-2 px-4 text-right">Amount</th>
+                  <th className="py-2 px-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#242e3d] text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {data.recentPayments.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#1b2330]/60 transition-colors">
+                  <tr key={p.id} className="hover:bg-subtle/40">
                     <td className="py-2.5 px-4 font-mono">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <Link
                           href={`/payments/${p.id}`}
-                          className="text-blue-400 hover:text-blue-300 hover:underline"
+                          className="text-accent-text hover:underline font-medium"
                         >
                           {p.paymentRef}
                         </Link>
                         <OriginTag isSeeded={p.isSeeded} />
                       </div>
                     </td>
-                    <td className="py-2.5 px-4 text-slate-300 truncate max-w-[180px]">
+                    <td className="py-2.5 px-4 text-secondary truncate max-w-[160px]">
                       {p.customerName}
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-slate-400">
+                    <td className="py-2.5 px-4 font-mono text-[11px] text-muted">
                       {p.paymentMethod}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-100">
+                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-ink font-medium">
                       {formatInrFromPaise(p.amountPaise)}
                     </td>
                     <td className="py-2.5 px-4">
@@ -396,35 +398,30 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
           </div>
         </div>
 
-        <div className="xl:col-span-5 bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#242e3d] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-blue-400" />
-              <h2 className="text-sm font-semibold text-slate-100">System Audit Stream</h2>
-            </div>
-            <span className="text-[11px] font-mono text-slate-500">UTC</span>
+        <div className="xl:col-span-5 bg-surface border border-hairline rounded-sm overflow-hidden">
+          <div className="px-4 py-3 border-b border-hairline flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-ink">Audit Log</h2>
+            <span className="text-[10px] font-mono text-muted">UTC STREAM</span>
           </div>
-          <div className="divide-y divide-[#242e3d] max-h-[340px] overflow-y-auto">
+          <div className="divide-y divide-hairline max-h-[320px] overflow-y-auto">
             {data.recentEvents.map((evt) => (
-              <div key={evt.id} className="px-4 py-2.5 text-xs flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    {evt.action.includes('conflict') || evt.action.includes('failed') ? (
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    )}
-                    <span className="font-mono text-slate-200">{evt.action}</span>
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-slate-400 truncate">
-                    {evt.actorEmail} · {evt.resourceType} ·{' '}
-                    <span className="font-mono text-slate-500">{evt.correlationId.slice(0, 12)}</span>
+              <div key={evt.id} className="px-4 py-2.5 text-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  {evt.action.includes('conflict') || evt.action.includes('failed') ? (
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--tone-warn-fg)' }} />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--tone-ok-fg)' }} />
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-mono text-ink truncate">{evt.action}</div>
+                    <div className="text-[10px] font-mono text-muted truncate">
+                      {evt.actorRole} · {evt.resourceType}
+                    </div>
                   </div>
                 </div>
-                <div className="shrink-0 flex items-center gap-1 text-[10px] font-mono text-slate-500">
-                  <Clock className="w-3 h-3" />
+                <span className="shrink-0 font-mono text-[10px] text-muted">
                   {new Date(evt.createdAt).toISOString().slice(11, 19)}
-                </div>
+                </span>
               </div>
             ))}
           </div>

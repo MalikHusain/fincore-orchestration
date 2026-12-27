@@ -82,7 +82,7 @@ export function ReconciliationClient({
         const run = json.data.run;
         setFeedback({
           ok: true,
-          msg: `Run ${run.runRef} completed: ${run.matchedCount} matched, ${run.discrepancyCount} discrepancy(s) flagged.`,
+          msg: `${run.runRef}: ${run.matchedCount} matched, ${run.discrepancyCount} discrepancy(s).`,
         });
         await loadRun(run.id);
       }
@@ -106,7 +106,7 @@ export function ReconciliationClient({
       } else {
         setFeedback({
           ok: true,
-          msg: `Injected ${anomalyType} in simulated provider settlement report. Run Reconciliation to detect it.`,
+          msg: `Injected ${anomalyType}. Click Run Reconciliation to audit.`,
         });
       }
     } finally {
@@ -126,15 +126,12 @@ export function ReconciliationClient({
         body: JSON.stringify({
           recordId,
           resolutionStatus,
-          resolutionNote: `Marked ${resolutionStatus} after finance audit (ledger untouched)`,
+          resolutionNote: `Marked ${resolutionStatus} (ledger immutable)`,
         }),
       });
       const json = await res.json();
       if (json.ok) {
-        setFeedback({
-          ok: true,
-          msg: `Discrepancy updated to ${resolutionStatus}. Posted ledger entries remain immutable.`,
-        });
+        setFeedback({ ok: true, msg: `Discrepancy → ${resolutionStatus}` });
         await loadRun(selectedRunId);
       }
     } finally {
@@ -145,15 +142,11 @@ export function ReconciliationClient({
   const activeRun = runs.find((r) => r.id === selectedRunId) ?? runs[0];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100">
-            Reconciliation Engine
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Compares internal payments against simulated provider settlement reports without silently altering ledger history.
-          </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">Reconciliation</h1>
+          <span className="text-[11px] font-mono text-muted">LEDGER-SAFE AUDIT</span>
         </div>
 
         {canRun && (
@@ -161,28 +154,28 @@ export function ReconciliationClient({
             <select
               value={anomalyType}
               onChange={(e) => setAnomalyType(e.target.value as typeof anomalyType)}
-              className="px-2.5 py-1.5 text-xs font-mono bg-[#151b24] border border-[#242e3d] rounded text-slate-200"
+              className="px-2.5 py-1.5 text-xs font-mono bg-surface border border-hairline rounded-sm text-ink"
               aria-label="Anomaly type to inject"
             >
-              <option value="AMOUNT_MISMATCH">Inject AMOUNT_MISMATCH</option>
-              <option value="MISSING_INTERNAL">Inject MISSING_INTERNAL</option>
-              <option value="DUPLICATE_PROVIDER">Inject DUPLICATE_PROVIDER</option>
-              <option value="MISSING_PROVIDER">Inject MISSING_PROVIDER</option>
+              <option value="AMOUNT_MISMATCH">AMOUNT_MISMATCH</option>
+              <option value="MISSING_INTERNAL">MISSING_INTERNAL</option>
+              <option value="DUPLICATE_PROVIDER">DUPLICATE_PROVIDER</option>
+              <option value="MISSING_PROVIDER">MISSING_PROVIDER</option>
             </select>
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleInjectAnomaly()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#151b24] hover:bg-[#1b2330] text-amber-300 border border-amber-500/30 rounded cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-surface hover:bg-subtle text-ink border border-hairline rounded-sm cursor-pointer"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              Inject Mismatch
+              <AlertTriangle className="w-3.5 h-3.5" style={{ color: 'var(--tone-warn-fg)' }} />
+              Inject Anomaly
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void handleRunReconciliation()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-accent hover:bg-accent-hover text-accent-fg rounded-sm cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               Run Reconciliation
@@ -193,75 +186,82 @@ export function ReconciliationClient({
 
       {feedback && (
         <div
-          className={`p-3 rounded border text-xs flex items-center gap-2 ${
-            feedback.ok
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-              : 'bg-red-500/10 border-red-500/30 text-red-200'
-          }`}
+          className="p-3 rounded-sm border text-xs flex items-center gap-2"
+          style={{
+            backgroundColor: feedback.ok ? 'var(--tone-ok-bg)' : 'var(--tone-err-bg)',
+            color: feedback.ok ? 'var(--tone-ok-fg)' : 'var(--tone-err-fg)',
+            borderColor: feedback.ok ? 'var(--tone-ok-border)' : 'var(--tone-err-border)',
+          }}
         >
           {feedback.ok ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
           <span>{feedback.msg}</span>
         </div>
       )}
 
-      {/* Run summary strip */}
       {activeRun && (
-        <div className="grid grid-cols-2 md:grid-cols-5 bg-[#151b24] border border-[#242e3d] rounded divide-y md:divide-y-0 md:divide-x divide-[#242e3d]">
+        <div className="grid grid-cols-2 md:grid-cols-5 bg-surface border border-hairline rounded-sm divide-y md:divide-y-0 md:divide-x divide-hairline">
           <div className="p-4">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Active Run</div>
-            <div className="mt-1 text-xs font-mono text-slate-100">{activeRun.runRef}</div>
+            <div className="text-[10px] font-mono uppercase text-muted">Run Ref</div>
+            <div className="mt-1 text-xs font-mono font-medium text-ink">{activeRun.runRef}</div>
           </div>
           <div className="p-4">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Matched</div>
-            <div className="mt-1 text-lg font-mono font-semibold text-emerald-400">
+            <div className="text-[10px] font-mono uppercase text-muted">Matched</div>
+            <div
+              className="mt-1 text-lg font-mono font-semibold tabular-nums"
+              style={{ color: 'var(--tone-ok-fg)' }}
+            >
               {activeRun.matchedCount}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Discrepancies</div>
-            <div className="mt-1 text-lg font-mono font-semibold text-red-400">
+            <div className="text-[10px] font-mono uppercase text-muted">Discrepancies</div>
+            <div
+              className="mt-1 text-lg font-mono font-semibold tabular-nums"
+              style={{ color: activeRun.discrepancyCount > 0 ? 'var(--tone-err-fg)' : 'var(--tone-ok-fg)' }}
+            >
               {activeRun.discrepancyCount}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Internal Total</div>
-            <div className="mt-1 text-sm font-mono tabular-nums text-slate-100">
+            <div className="text-[10px] font-mono uppercase text-muted">Internal</div>
+            <div className="mt-1 text-sm font-mono tabular-nums text-ink font-medium">
               {formatInrFromPaise(activeRun.totalInternalPaise)}
             </div>
           </div>
           <div className="p-4">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Provider Total</div>
-            <div className="mt-1 text-sm font-mono tabular-nums text-slate-100">
+            <div className="text-[10px] font-mono uppercase text-muted">Provider</div>
+            <div className="mt-1 text-sm font-mono tabular-nums text-ink font-medium">
               {formatInrFromPaise(activeRun.totalProviderPaise)}
             </div>
           </div>
         </div>
       )}
 
-      {/* Past Runs Selector + Discrepancies Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-4 bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#242e3d] flex items-center gap-2">
-            <Scale className="w-4 h-4 text-blue-400" />
-            <h2 className="text-sm font-semibold text-slate-100">Reconciliation Runs</h2>
+        <div className="lg:col-span-4 bg-surface border border-hairline rounded-sm overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-hairline bg-subtle/40 flex items-center gap-2">
+            <Scale className="w-3.5 h-3.5 text-accent-text" />
+            <h2 className="text-xs font-mono uppercase tracking-wider font-semibold text-secondary">
+              Runs
+            </h2>
           </div>
-          <div className="divide-y divide-[#242e3d]">
+          <div className="divide-y divide-hairline">
             {runs.map((r) => (
               <button
                 key={r.id}
                 type="button"
                 onClick={() => void loadRun(r.id)}
                 className={`w-full text-left p-3.5 text-xs transition-colors cursor-pointer ${
-                  r.id === selectedRunId ? 'bg-[#1b2330]' : 'hover:bg-[#1b2330]/50'
+                  r.id === selectedRunId ? 'bg-subtle' : 'hover:bg-subtle/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-slate-100">{r.runRef}</span>
+                  <span className="font-mono font-medium text-ink">{r.runRef}</span>
                   <OriginTag isSeeded={r.isSeeded} />
                 </div>
-                <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-slate-400">
+                <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-muted">
                   <span>
-                    {r.matchedCount} matched · {r.discrepancyCount} issues
+                    {r.matchedCount} ok · {r.discrepancyCount} issues
                   </span>
                   <span>{new Date(r.startedAt).toISOString().slice(11, 19)}</span>
                 </div>
@@ -270,49 +270,51 @@ export function ReconciliationClient({
           </div>
         </div>
 
-        <div className="lg:col-span-8 bg-[#151b24] border border-[#242e3d] rounded overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#242e3d] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-100">Settlement Comparison Records</h2>
-            <span className="text-[11px] font-mono text-slate-400">{records.length} records</span>
+        <div className="lg:col-span-8 bg-surface border border-hairline rounded-sm overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-hairline bg-subtle/40 flex items-center justify-between">
+            <h2 className="text-xs font-mono uppercase tracking-wider font-semibold text-secondary">
+              Comparison Records
+            </h2>
+            <span className="text-[11px] font-mono text-muted">{records.length} rows</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#242e3d] bg-[#0f141b] text-[10px] font-mono uppercase text-slate-400">
-                  <th className="py-2.5 px-3">Provider Tx</th>
-                  <th className="py-2.5 px-3">Match Status</th>
-                  <th className="py-2.5 px-3 text-right">Internal</th>
-                  <th className="py-2.5 px-3 text-right">Provider</th>
-                  <th className="py-2.5 px-3">Resolution</th>
+                <tr className="border-b border-hairline text-[10px] font-mono uppercase text-muted">
+                  <th className="py-2 px-3">Provider Tx</th>
+                  <th className="py-2 px-3">Match</th>
+                  <th className="py-2 px-3 text-right">Internal</th>
+                  <th className="py-2 px-3 text-right">Provider</th>
+                  <th className="py-2 px-3">Resolution</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#242e3d] text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {records.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-[#1b2330]/40">
+                  <tr key={rec.id} className="hover:bg-subtle/40">
                     <td className="py-2.5 px-3 font-mono">
                       {rec.paymentId ? (
                         <Link
                           href={`/payments/${rec.paymentId}`}
-                          className="text-blue-400 hover:underline"
+                          className="text-accent-text hover:underline"
                         >
                           {rec.providerTransactionId}
                         </Link>
                       ) : (
-                        <span className="text-slate-300">{rec.providerTransactionId}</span>
+                        <span className="text-ink">{rec.providerTransactionId}</span>
                       )}
-                      <div className="text-[10px] text-slate-500">
-                        {rec.internalStatus || '—'} vs {rec.providerStatus || '—'}
+                      <div className="text-[10px] text-muted">
+                        {rec.internalStatus || '—'} / {rec.providerStatus || '—'}
                       </div>
                     </td>
                     <td className="py-2.5 px-3">
                       <StatusBadge status={rec.matchStatus} />
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ink">
                       {rec.internalAmountPaise !== null
                         ? formatInrFromPaise(rec.internalAmountPaise)
                         : '—'}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ink">
                       {rec.providerAmountPaise !== null
                         ? formatInrFromPaise(rec.providerAmountPaise)
                         : '—'}
@@ -327,7 +329,7 @@ export function ReconciliationClient({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleResolve(rec.id, 'RESOLVED')}
-                              className="px-2 py-0.5 text-[10px] font-mono bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded cursor-pointer"
+                              className="px-2 py-0.5 text-[10px] font-mono bg-canvas hover:bg-subtle text-accent-text border border-hairline rounded-sm cursor-pointer"
                             >
                               Resolve
                             </button>

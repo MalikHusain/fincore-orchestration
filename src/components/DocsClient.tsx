@@ -42,23 +42,19 @@ export function DocsClient({ spec }: { spec: OpenApiSpec }) {
   const entries = Object.entries(spec.paths);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <FileCode2 className="w-5 h-5 text-blue-400" />
-            <h1 className="text-xl font-semibold tracking-tight text-slate-100">
-              API Documentation (OpenAPI 3.1)
-            </h1>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">{spec.info.description}</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <FileCode2 className="w-4 h-4 text-accent-text" />
+          <h1 className="text-lg font-semibold tracking-tight text-ink">API Specification</h1>
+          <span className="text-[11px] font-mono text-muted">OPENAPI 3.1</span>
         </div>
 
         <a
           href="/api/v1/openapi.json"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-[#151b24] hover:bg-[#1b2330] text-blue-300 border border-[#242e3d] rounded"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-surface hover:bg-subtle text-accent-text border border-hairline rounded-sm"
         >
           openapi.json
           <ExternalLink className="w-3.5 h-3.5" />
@@ -66,29 +62,29 @@ export function DocsClient({ spec }: { spec: OpenApiSpec }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-[#151b24] border border-[#242e3d] rounded divide-y divide-[#242e3d]">
+        <div className="lg:col-span-7 bg-surface border border-hairline rounded-sm divide-y divide-hairline">
           {entries.map(([path, methods]) => (
-            <div key={path} className="p-4 space-y-2.5">
-              <div className="text-xs font-mono text-slate-200">{path}</div>
-              <div className="space-y-2">
+            <div key={path} className="p-3.5 space-y-2">
+              <div className="text-xs font-mono font-medium text-ink">{path}</div>
+              <div className="space-y-1.5">
                 {Object.entries(methods).map(([method, op]) => (
                   <div
                     key={`${path}-${method}`}
-                    className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded bg-[#0f141b] border border-[#242e3d]"
+                    className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-sm bg-canvas border border-hairline"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded border ${
-                          method === 'get'
-                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                            : method === 'post'
-                              ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
-                              : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                        }`}
+                        className="px-2 py-0.5 text-[10px] font-mono uppercase rounded-sm border"
+                        style={{
+                          backgroundColor:
+                            method === 'get' ? 'var(--tone-ok-bg)' : 'var(--accent-soft)',
+                          color: method === 'get' ? 'var(--tone-ok-fg)' : 'var(--accent-text)',
+                          borderColor: 'var(--border-hairline)',
+                        }}
                       >
                         {method}
                       </span>
-                      <span className="text-xs text-slate-300 truncate">{op.summary}</span>
+                      <span className="text-xs text-secondary truncate">{op.summary}</span>
                     </div>
 
                     {method === 'get' && !path.includes('{') && (
@@ -96,10 +92,10 @@ export function DocsClient({ spec }: { spec: OpenApiSpec }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void tryGetEndpoint(path)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono bg-[#151b24] hover:bg-[#1b2330] text-blue-300 border border-[#334155] rounded cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono bg-surface hover:bg-subtle text-accent-text border border-hairline rounded-sm cursor-pointer"
                       >
                         <Play className="w-3 h-3" />
-                        Try GET
+                        Run
                       </button>
                     )}
                   </div>
@@ -109,21 +105,23 @@ export function DocsClient({ spec }: { spec: OpenApiSpec }) {
           ))}
         </div>
 
-        <div className="lg:col-span-5 bg-[#151b24] border border-[#242e3d] rounded overflow-hidden flex flex-col h-fit sticky top-[72px]">
-          <div className="px-4 py-3 border-b border-[#242e3d] flex items-center justify-between bg-[#0f141b]">
-            <span className="text-xs font-mono text-slate-200">{selectedEndpoint}</span>
+        <div className="lg:col-span-5 bg-surface border border-hairline rounded-sm overflow-hidden flex flex-col h-fit sticky top-[72px]">
+          <div className="px-4 py-2.5 border-b border-hairline flex items-center justify-between bg-subtle/40">
+            <span className="text-xs font-mono text-ink">{selectedEndpoint}</span>
             {statusCode !== null && (
-              <span className="text-[11px] font-mono text-emerald-400">HTTP {statusCode}</span>
+              <span className="text-[11px] font-mono" style={{ color: 'var(--tone-ok-fg)' }}>
+                HTTP {statusCode}
+              </span>
             )}
           </div>
           <div className="p-4">
             {responseText ? (
-              <pre className="text-[11px] font-mono text-slate-300 max-h-[460px] overflow-auto">
+              <pre className="text-[11px] font-mono text-secondary max-h-[460px] overflow-auto">
                 {responseText}
               </pre>
             ) : (
-              <div className="text-xs text-slate-400 py-8 text-center">
-                Click <span className="font-mono text-blue-300">Try GET</span> on any GET endpoint to execute a live authenticated request against FINCORE.
+              <div className="text-xs font-mono text-muted py-10 text-center">
+                Select any GET endpoint and click Run.
               </div>
             )}
           </div>
