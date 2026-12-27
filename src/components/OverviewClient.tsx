@@ -241,58 +241,80 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
 
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
-                <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" vertical={false} />
-                <XAxis
-                  dataKey="day"
-                  stroke={chartAxis}
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={{ stroke: chartBorder }}
-                />
-                <YAxis
-                  stroke={chartAxis}
-                  fontSize={11}
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v) =>
-                    chartTab === 'volume'
-                      ? `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
-                      : String(v)
-                  }
-                />
-                <Tooltip
-                  cursor={{ fill: theme === 'dark' ? '#21231e' : '#ebe8e0' }}
-                  contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#191b17' : '#ffffff',
-                    border: `1px solid ${chartBorder}`,
-                    borderRadius: '2px',
-                    fontSize: '12px',
-                    color: theme === 'dark' ? '#f2f0ea' : '#141413',
-                    fontFamily: 'var(--font-ibm-plex-mono)',
-                  }}
-                />
-                {chartTab === 'volume' ? (
-                  <>
-                    <Bar
-                      dataKey="succeededInr"
-                      name="Captured (₹)"
-                      fill={chartOk}
-                      isAnimationActive={false}
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={28}
-                    />
-                    <Bar
-                      dataKey="failedInr"
-                      name="Declined (₹)"
-                      fill={chartErr}
-                      isAnimationActive={false}
-                      radius={[2, 2, 0, 0]}
-                      maxBarSize={28}
-                    />
-                  </>
-                ) : (
+              {chartTab === 'volume' ? (
+                <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
+                  <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="day"
+                    stroke={chartAxis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: chartBorder }}
+                  />
+                  <YAxis
+                    stroke={chartAxis}
+                    fontSize={11}
+                    width={52}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
+                  />
+                  <Tooltip
+                    cursor={{ fill: theme === 'dark' ? '#21231e' : '#ebe8e0' }}
+                    contentStyle={{
+                      backgroundColor: theme === 'dark' ? '#191b17' : '#ffffff',
+                      border: `1px solid ${chartBorder}`,
+                      borderRadius: '2px',
+                      fontSize: '12px',
+                      color: theme === 'dark' ? '#f2f0ea' : '#141413',
+                      fontFamily: 'var(--font-ibm-plex-mono)',
+                    }}
+                  />
+                  <Bar
+                    dataKey="succeededInr"
+                    name="Captured (₹)"
+                    fill={chartOk}
+                    isAnimationActive={false}
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={28}
+                  />
+                  <Bar
+                    dataKey="failedInr"
+                    name="Declined (₹)"
+                    fill={chartErr}
+                    isAnimationActive={false}
+                    radius={[2, 2, 0, 0]}
+                    maxBarSize={28}
+                  />
+                </BarChart>
+              ) : (
+                <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
+                  <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="day"
+                    stroke={chartAxis}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={{ stroke: chartBorder }}
+                  />
+                  <YAxis
+                    stroke={chartAxis}
+                    fontSize={11}
+                    width={36}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: theme === 'dark' ? '#21231e' : '#ebe8e0' }}
+                    contentStyle={{
+                      backgroundColor: theme === 'dark' ? '#191b17' : '#ffffff',
+                      border: `1px solid ${chartBorder}`,
+                      borderRadius: '2px',
+                      fontSize: '12px',
+                      color: theme === 'dark' ? '#f2f0ea' : '#141413',
+                      fontFamily: 'var(--font-ibm-plex-mono)',
+                    }}
+                  />
                   <Bar
                     dataKey="count"
                     name="Transactions"
@@ -301,8 +323,8 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
                     radius={[2, 2, 0, 0]}
                     maxBarSize={28}
                   />
-                )}
-              </BarChart>
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
         </div>

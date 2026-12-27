@@ -270,9 +270,9 @@ export function PaymentsClient({
                 <th className="py-2.5 px-3">Rail</th>
                 <th className="py-2.5 px-3">Idempotency</th>
                 <th className="py-2.5 px-3 text-right">Amount</th>
-                <th className="py-2.5 px-3 text-right">Refunded</th>
+                <th className="py-2.5 px-3 text-right hidden xl:table-cell">Refunded</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">UTC</th>
+                <th className="py-2.5 px-3 text-right hidden xl:table-cell">UTC</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-xs">
@@ -313,13 +313,13 @@ export function PaymentsClient({
                       <div>{formatInrFromPaise(p.amountPaise)}</div>
                       <div className="text-[10px] text-muted">{p.amountPaise} p</div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-secondary whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-secondary whitespace-nowrap hidden xl:table-cell">
                       {p.refundedPaise > 0 ? formatInrFromPaise(p.refundedPaise) : '—'}
                     </td>
                     <td className="py-2.5 px-3">
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono text-[11px] text-muted whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-mono text-[11px] text-muted whitespace-nowrap hidden xl:table-cell">
                       {new Date(p.createdAt).toISOString().slice(5, 16).replace('T', ' ')}
                     </td>
                   </tr>
