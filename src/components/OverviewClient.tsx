@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { formatInrFromPaise, formatCompactInr } from '@/lib/money';
 import { StatusBadge, OriginTag } from './StatusBadge';
+import { useTheme } from './ThemeProvider';
 
 interface OverviewPayload {
   kpis: {
@@ -83,9 +84,16 @@ interface OverviewPayload {
 }
 
 export function OverviewClient({ initialData }: { initialData: OverviewPayload }) {
+  const { theme } = useTheme();
   const [data, setData] = useState<OverviewPayload>(initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [chartTab, setChartTab] = useState<'volume' | 'count'>('volume');
+
+  const chartOk = theme === 'dark' ? '#26a27a' : '#0b5d47';
+  const chartErr = theme === 'dark' ? '#ea580c' : '#c2410c';
+  const chartGrid = theme === 'dark' ? '#272923' : '#e3dfd6';
+  const chartAxis = theme === 'dark' ? '#757268' : '#7b776e';
+  const chartBorder = theme === 'dark' ? '#2c2e28' : '#dcd8ce';
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -201,9 +209,9 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
         </div>
       </section>
 
-      {/* Middle split: Chart (7) + Provider Matrix (5) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-surface border border-hairline rounded-sm p-5">
+      {/* Middle split: Chart (6) + Provider Matrix (6) */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-6 bg-surface border border-hairline rounded-sm p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-3">
               <h2 className="text-sm font-semibold text-ink">Settlement Trajectory</h2>
@@ -233,18 +241,19 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
 
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+              <BarChart data={data.volumeSeries} margin={{ top: 6, right: 6, left: 4, bottom: 0 }}>
+                <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="day"
-                  stroke="var(--chart-axis)"
+                  stroke={chartAxis}
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: 'var(--border-hairline)' }}
+                  axisLine={{ stroke: chartBorder }}
                 />
                 <YAxis
-                  stroke="var(--chart-axis)"
+                  stroke={chartAxis}
                   fontSize={11}
+                  width={48}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v) =>
@@ -254,13 +263,13 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
                   }
                 />
                 <Tooltip
-                  cursor={{ fill: 'var(--bg-subtle)' }}
+                  cursor={{ fill: theme === 'dark' ? '#21231e' : '#ebe8e0' }}
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-strong)',
+                    backgroundColor: theme === 'dark' ? '#191b17' : '#ffffff',
+                    border: `1px solid ${chartBorder}`,
                     borderRadius: '2px',
                     fontSize: '12px',
-                    color: 'var(--text-ink)',
+                    color: theme === 'dark' ? '#f2f0ea' : '#141413',
                     fontFamily: 'var(--font-ibm-plex-mono)',
                   }}
                 />
@@ -269,25 +278,28 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
                     <Bar
                       dataKey="succeededInr"
                       name="Captured (₹)"
-                      fill="var(--chart-ok)"
+                      fill={chartOk}
+                      isAnimationActive={false}
                       radius={[2, 2, 0, 0]}
-                      maxBarSize={30}
+                      maxBarSize={28}
                     />
                     <Bar
                       dataKey="failedInr"
                       name="Declined (₹)"
-                      fill="var(--chart-err)"
+                      fill={chartErr}
+                      isAnimationActive={false}
                       radius={[2, 2, 0, 0]}
-                      maxBarSize={30}
+                      maxBarSize={28}
                     />
                   </>
                 ) : (
                   <Bar
                     dataKey="count"
                     name="Transactions"
-                    fill="var(--chart-ok)"
+                    fill={chartOk}
+                    isAnimationActive={false}
                     radius={[2, 2, 0, 0]}
-                    maxBarSize={30}
+                    maxBarSize={28}
                   />
                 )}
               </BarChart>
@@ -295,7 +307,7 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-surface border border-hairline rounded-sm overflow-hidden flex flex-col">
+        <div className="xl:col-span-6 bg-surface border border-hairline rounded-sm overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-hairline flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink">Provider Adapters</h2>
             <Link
@@ -309,26 +321,26 @@ export function OverviewClient({ initialData }: { initialData: OverviewPayload }
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-hairline bg-subtle/50 text-[10px] font-mono uppercase tracking-wider text-muted">
-                  <th className="py-2 px-4">Adapter</th>
-                  <th className="py-2 px-3 text-right">Latency</th>
-                  <th className="py-2 px-3 text-right">Settled</th>
-                  <th className="py-2 px-4 text-right">Mode</th>
+                  <th className="py-2 px-3">Adapter</th>
+                  <th className="py-2 px-2.5 text-right">Latency</th>
+                  <th className="py-2 px-2.5 text-right">Settled</th>
+                  <th className="py-2 px-3 text-right">Mode</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
                 {data.providerHealth.map((prov) => (
                   <tr key={prov.id} className="hover:bg-subtle/40">
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-3">
                       <div className="font-medium text-ink">{prov.code}</div>
-                      <div className="text-[11px] text-muted truncate max-w-[150px]">{prov.name}</div>
+                      <div className="text-[11px] text-muted truncate max-w-[160px]">{prov.name}</div>
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-secondary">
+                    <td className="py-3 px-2.5 text-right font-mono tabular-nums text-secondary">
                       {prov.simulatedLatencyMs}ms
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-ink">
+                    <td className="py-3 px-2.5 text-right font-mono tabular-nums text-ink">
                       {prov.successCount}/{prov.txCount}
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-3 text-right">
                       <StatusBadge
                         status={prov.isEnabled ? prov.defaultOutcome : 'UNAVAILABLE'}
                         label={prov.isEnabled ? prov.defaultOutcome : 'OFF'}

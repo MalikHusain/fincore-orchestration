@@ -1,4 +1,4 @@
-import { eq, and, desc, ilike, or, sql } from 'drizzle-orm';
+import { eq, and, desc, ilike, or, sql, inArray } from 'drizzle-orm';
 import { getDb, schema } from '@/db';
 import { AppError } from '@/lib/errors';
 import { computePayloadFingerprint, generatePrefixedId } from '@/lib/crypto';
@@ -721,7 +721,7 @@ export async function getPaymentDetails(paymentIdOrRef: string) {
             schema.ledgerAccounts,
             eq(schema.ledgerEntries.accountId, schema.ledgerAccounts.id),
           )
-          .where(sql`${schema.ledgerEntries.transactionId} = ANY(${txIds})`)
+          .where(inArray(schema.ledgerEntries.transactionId, txIds))
       : [];
 
   return {

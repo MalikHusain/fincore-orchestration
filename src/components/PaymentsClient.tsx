@@ -265,14 +265,14 @@ export function PaymentsClient({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-hairline bg-subtle/50 text-[10px] font-mono uppercase tracking-wider text-muted">
-                <th className="py-2.5 px-4">Ref</th>
-                <th className="py-2.5 px-4">Customer</th>
-                <th className="py-2.5 px-4">Provider / Rail</th>
-                <th className="py-2.5 px-4">Idempotency Key</th>
-                <th className="py-2.5 px-4 text-right">Amount</th>
-                <th className="py-2.5 px-4 text-right">Refunded</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-4">UTC</th>
+                <th className="py-2.5 px-3">Ref</th>
+                <th className="py-2.5 px-3">Customer</th>
+                <th className="py-2.5 px-3">Rail</th>
+                <th className="py-2.5 px-3">Idempotency</th>
+                <th className="py-2.5 px-3 text-right">Amount</th>
+                <th className="py-2.5 px-3 text-right">Refunded</th>
+                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3 text-right">UTC</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-xs">
@@ -285,7 +285,7 @@ export function PaymentsClient({
               ) : (
                 payments.map((p) => (
                   <tr key={p.id} className="hover:bg-subtle/40 transition-colors">
-                    <td className="py-2.5 px-4 font-mono">
+                    <td className="py-2.5 px-3 font-mono whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/payments/${p.id}`}
@@ -296,32 +296,31 @@ export function PaymentsClient({
                         <OriginTag isSeeded={p.isSeeded} />
                       </div>
                     </td>
-                    <td className="py-2.5 px-4">
-                      <div className="text-ink font-medium">{p.customerName}</div>
-                      <div className="text-[10px] font-mono text-muted">{p.customerRef}</div>
+                    <td className="py-2.5 px-3">
+                      <div className="text-ink font-medium truncate max-w-[155px]">{p.customerName}</div>
                     </td>
-                    <td className="py-2.5 px-4">
-                      <div className="text-secondary">{p.providerName}</div>
+                    <td className="py-2.5 px-3">
+                      <div className="text-secondary truncate max-w-[115px]">{p.providerId.replace('provider_', '').toUpperCase()}</div>
                       <div className="text-[10px] font-mono text-muted">{p.paymentMethod}</div>
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-secondary">
-                      <span className="inline-flex items-center gap-1">
-                        {p.idempotencyKey}
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-secondary">
+                      <span className="inline-flex items-center gap-1 max-w-[125px]">
+                        <span className="truncate">{p.idempotencyKey}</span>
                         <CopyButton text={p.idempotencyKey} />
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-ink font-medium">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-ink font-medium whitespace-nowrap">
                       <div>{formatInrFromPaise(p.amountPaise)}</div>
                       <div className="text-[10px] text-muted">{p.amountPaise} p</div>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-secondary">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-secondary whitespace-nowrap">
                       {p.refundedPaise > 0 ? formatInrFromPaise(p.refundedPaise) : '—'}
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-3">
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-[11px] text-muted whitespace-nowrap">
-                      {new Date(p.createdAt).toISOString().replace('T', ' ').slice(0, 19)}
+                    <td className="py-2.5 px-3 text-right font-mono text-[11px] text-muted whitespace-nowrap">
+                      {new Date(p.createdAt).toISOString().slice(5, 16).replace('T', ' ')}
                     </td>
                   </tr>
                 ))
